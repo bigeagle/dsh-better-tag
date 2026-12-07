@@ -1379,15 +1379,28 @@ window.__ModuleLoader__.load({
 .bt-modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
 `
 
+    let styleElement = null
+    let styleUsers = 0
+
+    /** Mount the shared stylesheet once; the last disposer removes it. */
     function installStyles () {
-      try {
-        if (typeof styles !== 'undefined' && styles !== null && typeof styles.insert === 'function') return styles.insert(CSS)
-      } catch { /* fall through */ }
-      const element = document.createElement('style')
-      element.setAttribute('data-dsh-better-tag', '')
-      element.textContent = CSS
-      document.head.appendChild(element)
-      return () => { element.remove() }
+      if (styleElement === null) {
+        styleElement = document.createElement('style')
+        styleElement.setAttribute('data-dsh-better-tag', '')
+        styleElement.textContent = CSS
+        document.head.appendChild(styleElement)
+      }
+      styleUsers += 1
+      let released = false
+      return () => {
+        if (released) return
+        released = true
+        styleUsers -= 1
+        if (styleUsers === 0 && styleElement !== null) {
+          styleElement.remove()
+          styleElement = null
+        }
+      }
     }
 
     /* ------------------------------------------------------------------ */
